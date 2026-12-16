@@ -289,9 +289,10 @@ const rnd = a => a[Math.floor(Math.random() * a.length)];
 const bali = n => { const k = Math.floor(n); return k === n && k % 10 === 1 && k % 100 !== 11 ? 'бал' : (k === n && k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14)) || k !== n ? 'бали' : 'балів'; };
 const fmt = n => String(n).replace('.', ',');
 
-/* ---------- завдання: усі 36 у порядку курсу, варіанти відповідей перемішуються ---------- */
+/* ---------- завдання: усі 36, і порядок завдань, і варіанти відповідей перемішуються для кожного учня ----------
+   номер завдання в ключі відповідей = його місце в масиві Q (id + 1) */
 const TAKE = 36, MAXPTS = 36;
-function pickSample(){ return Q.slice(); }
+function pickSample(){ return shuffle(Q.slice()); }
 function makeView(q){
   if (q.t === 'single' || q.t === 'multi') return shuffle(range(q.o.length));
   if (q.t === 'match') return shuffle(range(q.pairs.length));
@@ -564,7 +565,7 @@ function correctText(q){
 function buildReport(){
   const items = S.ids.map((id, i) => {
     const q = Q[id], r = score(q, S.answers[i]);
-    return {n: i + 1, par: q.p, subj: q.s, lv: q.lv, type: q.t, q: q.q, answer: answerText(q, S.answers[i]), correct: correctText(q), pts: r.pts, max: r.max, status: r.status};
+    return {n: i + 1, k: q.id + 1, par: q.p, subj: q.s, lv: q.lv, type: q.t, q: q.q, answer: answerText(q, S.answers[i]), correct: correctText(q), pts: r.pts, max: r.max, status: r.status};
   });
   const sum = xs => xs.reduce((s, x) => s + x, 0);
   const pts = sum(items.map(x => x.pts));
@@ -652,11 +653,11 @@ function drawSend(){
 /* стислий текст листа: посилання не вміщує довге повідомлення, усе докладно є на зображенні */
 const BRIEF_MARK = {ok:'+', part:'~', no:'-', review:'?', blank:'_'};
 function briefReport(r){
-  const marks = r.items.map(x => `${x.n}${BRIEF_MARK[x.status]}`).join(' ');
+  const marks = r.items.slice().sort((a, b) => a.k - b.k).map(x => `${x.k}${BRIEF_MARK[x.status]}`).join(' ');
   return [r.test, `${r.when}, ${r.minutes} хв. Виходи з вікна ${r.exits}, спроба ${r.attempt}`,
     `Бали ${fmt(r.pts)}/${r.max}, оцінка ${r.grade}`,
     r.pars.map(p => `${p.name}: ${fmt(p.pts)}/${p.max}`).join('; '),
-    'Завдання:', marks,
+    'Завдання (номери за ключем відповідей):', marks,
     '+ правильно, - неправильно, ~ частково, _ без відповіді'].join('\n');
 }
 function gmailUrl(r){
@@ -703,7 +704,7 @@ function reportCanvas(r){
     y += Math.ceil(r.pars.length / cols) * (ch + gap) + 22;
     r.items.forEach(x => {
       const [cls, label] = REVIEW_MARK[x.status], top = y, tx = P + 18, tw = W - 2 * P - 18;
-      text(`Завдання ${x.n} · ${placeOf(x.subj, x.par)}`, tx, y, `700 18px ${FONT}`, '#183C82');
+      text(`Завдання ${x.n} (у ключі № ${x.k}) · ${placeOf(x.subj, x.par)}`, tx, y, `700 18px ${FONT}`, '#183C82');
       text(`${label} · ${fmt(x.pts)} / ${x.max}`, W - P, y, `700 18px ${FONT}`, COLOR[cls], 'right');
       y += 28;
       wrap(x.q, tx, tw, `700 20px ${FONT}`, INK, 28);
