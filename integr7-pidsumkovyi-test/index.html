@@ -192,7 +192,6 @@
     <p class="meta" id="details"></p>
     <div class="score"><b id="grade"></b><span id="gradeText"></span></div>
     <p class="lead" id="summary"></p>
-    <div class="bypar" id="byPar"></div>
     <div class="actions"><button class="btn ghost" id="reviewBtn" aria-expanded="false">Переглянути завдання</button></div>
     <div class="review" id="review" hidden></div>
     <div class="send" id="sendBox">
@@ -596,7 +595,6 @@ function showResult(){
   $('grade').textContent = r.grade;
   $('gradeText').textContent = `${bali(r.grade)} · оцінка`;
   $('summary').textContent = `Набрано ${fmt(r.pts)} із ${r.max} балів.` + (r.pending ? ` Коротких відповідей на перевірці в учителя: ${r.pending}, тому оцінка може зрости.` : '');
-  $('byPar').innerHTML = r.pars.map(p => `<div>${esc(p.name)}<b>${fmt(p.pts)} / ${p.max}</b></div>`).join('');
   drawSend();
   show('result');
   setReview(false);
@@ -656,7 +654,6 @@ function briefReport(r){
   const marks = r.items.slice().sort((a, b) => a.k - b.k).map(x => `${x.k}${BRIEF_MARK[x.status]}`).join(' ');
   return [r.test, `${r.when}, ${r.minutes} хв. Виходи з вікна ${r.exits}, спроба ${r.attempt}`,
     `Бали ${fmt(r.pts)}/${r.max}, оцінка ${r.grade}`,
-    r.pars.map(p => `${p.name}: ${fmt(p.pts)}/${p.max}`).join('; '),
     'Завдання (номери за ключем відповідей):', marks,
     '+ правильно, - неправильно, ~ частково, _ без відповіді'].join('\n');
 }
@@ -694,14 +691,7 @@ function reportCanvas(r){
     text(`оцінка · ${fmt(r.pts)} із ${r.max} балів`, P + 130, y + 44, `700 24px ${FONT}`, INK2);
     y += 100;
     if (r.pending){ wrap(`Короткі відповіді на перевірку: ${r.pending}. Якщо зарахувати всі, оцінка буде ${r.gradeIfAccepted}.`, P, W - 2 * P, `700 20px ${FONT}`, '#8A6100', 30); y += 8; }
-    const cols = 3, gap = 8, cw = (W - 2 * P - gap * (cols - 1)) / cols, ch = 64;
-    r.pars.forEach((p, i) => {
-      const x = P + (i % cols) * (cw + gap), yy = y + Math.floor(i / cols) * (ch + gap);
-      if (draw){ g.fillStyle = '#DFE7F6'; g.fillRect(x, yy, cw, ch); }
-      text(p.name, x + cw / 2, yy + 9, `600 16px ${FONT}`, INK2, 'center');
-      text(`${fmt(p.pts)} / ${p.max}`, x + cw / 2, yy + 32, `700 21px ${FONT}`, INK, 'center');
-    });
-    y += Math.ceil(r.pars.length / cols) * (ch + gap) + 22;
+    y += 6;
     r.items.forEach(x => {
       const [cls, label] = REVIEW_MARK[x.status], top = y, tx = P + 18, tw = W - 2 * P - 18;
       text(`Завдання ${x.n} (у ключі № ${x.k}) · ${placeOf(x.subj, x.par)}`, tx, y, `700 18px ${FONT}`, '#183C82');
